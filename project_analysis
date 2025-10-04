@@ -1,0 +1,91 @@
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+import numpy as np
+try:
+    df= pd.read_csv("studentPerformance.csv")
+except FileNotFoundError:
+    print("Error: studentPerformance.csv not found. Check your folder.")
+    exit()
+X = df[['Study_Hours', 'Attendance', 'Practice_Tests']]
+y_reg = df['Final_Score']
+y_clf = df['Pass_Fail']
+scaler=StandardScaler()
+X_scaled = scaler.fit_transform(X)  
+X_train_reg, X_test_reg, y_reg_train, y_reg_test = train_test_split(X_scaled, y_reg, test_size=0.2, random_state=42)
+X_train_clf, X_test_clf, y_clf_train, y_clf_test = train_test_split( X_scaled, y_clf, test_size=0.2, random_state=42)
+print("Setup complete. Data is loaded, scaled, and split into train/test sets.")
+print(f"Total samples: {len(df)}. Test set size: {len(X_test_reg)} samples.")
+#-----------------------------------------------------------------------
+# The code above sets up the environment for regression and classification tasks.
+# It loads the dataset, scales the features, and splits the data into training and testing sets.
+# wecan now proceed to implement regression and classification models using the prepared data.
+#-----------------------------------------------------------------------
+from sklearn.linear_model import LinearRegression , LogisticRegression 
+from sklearn.metrics import mean_squared_error, r2_score, accuracy_score, precision_score, recall_score,confusion_matrix
+# Training the linear regression model
+model_lr= LinearRegression()
+#training the model using the 80% training data(scaled features,continuous scores)
+model_lr.fit(X_train_reg,y_reg_train)
+# now we gonna make the model predict the scores of the 20% remaining test data 
+y_pred_reg=model_lr.predict(X_test_reg)
+mse= mean_squared_error(y_reg_test,y_pred_reg)
+r2=r2_score(y_reg_test,y_pred_reg)
+print("\n--- Task 2: Linear Regression Results (Final Score Prediction) ---")
+print(f"Mean Squared Error (MSE): {mse:.2f}")
+print(f"R-squared (R²): {r2:.4f} (Closer to 1 is better)")
+# Training the logistic regression model 
+model_log= LogisticRegression(random_state=42)
+# Train the model using the 80% training data (scaled features, Pass/Fail target)
+model_log.fit(X_train_clf,y_clf_train)
+# making predictions on the 20% remainng tested data like we did before
+y_pred_clf= model_log.predict(X_test_clf)
+ # interface pour voir les choses
+import gradio as gr
+
+# Define the passing score (You can change this number)
+PASS_THRESHOLD = 60 
+
+# NOTE: This function uses the 'scaler' and 'model_lr' variables defined previously.
+def predict_final_score(Study_Hours, Attendance, Practice_Tests):
+    # 1. Prepare input as a NumPy array (format required by scaler)
+    input_data = np.array([[Study_Hours, Attendance, Practice_Tests]])
+
+    # 2. Apply the SAME SCALING used during training
+    input_scaled = scaler.transform(input_data)
+
+    # 3. Predict the score using the trained Linear Regression model
+    score_pred = model_lr.predict(input_scaled)[0]
+
+    # 4. Apply the Pass/Fail Logic (The "Win/Loss" Result)
+    if score_pred >= PASS_THRESHOLD:
+        outcome = "PASS (SUCCESS!)"
+        color = "green"
+    else:
+        outcome = "FAIL (Needs Improvement)"
+        color = "red"
+
+    # 5. Format the Final Output
+    # The result includes the score and the win/loss status.
+    return (
+        f"Predicted Final Score: {score_pred:.2f} / 100\n"
+        f"Predicted Outcome: <span style='color:{color}; font-weight:bold;'>{outcome}</span>"
+    )
+
+# Create the Gradio Interface
+# fn is updated to use the new function, and we set the output to accept HTML formatting.
+iface = gr.Interface(
+    fn=predict_final_score,
+    inputs=[
+        gr.Slider(0, 10, label="Study Hours (0-10)"),
+        gr.Slider(50, 100, label="Attendance (50-100%)"),
+        gr.Number(label="Practice Tests (0+)")
+    ],
+    # 'html' output type allows us to use colors for the result
+    outputs=gr.HTML(), 
+    title="Student Performance Predictor (Final Score & Pass/Fail)",
+    description=f"Predicts Final Score and determines Pass/Fail based on a threshold of {PASS_THRESHOLD}/100."
+)
+
+print("\n--- Task 4: Gradio Interface Starting ---")
+iface.launch(share=True)

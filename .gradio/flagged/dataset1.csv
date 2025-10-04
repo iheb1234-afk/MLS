@@ -1,0 +1,5 @@
+Study Hours (0-10),Attendance (50-100%),Practice Tests (0+),output,timestamp
+2.5,54.4,0,"Predicted Final Score: 37.48 / 100
+Predicted Outcome: <span style='color:red; font-weight:bold;'>FAIL (Needs Improvement)</span>",2025-10-04 20:46:50.874861
+1,75,5,"Predicted Final Score: 72.34 / 100
+Predicted Outcome: <span style='color:green; font-weight:bold;'>PASS (SUCCESS!)</span>",2025-10-04 20:48:50.583180
